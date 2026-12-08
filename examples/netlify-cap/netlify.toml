@@ -1,0 +1,28 @@
+# Example Netlify configuration for a CAP-ready site
+# This site uses the @conciergeprotocol/netlify-plugin-cap plugin
+# to automatically generate agent.txt and add the Link header.
+
+[build]
+  publish = "public"
+
+# Local plugin installation (for development/testing)
+# In production, install from npm: package = "@conciergeprotocol/netlify-plugin-cap"
+[[plugins]]
+  package = "../../packages/netlify-plugin-cap"
+
+  [plugins.inputs]
+    # Required: The CAP door URL where your agent answers questions
+    # Can also be set via CAP_DOOR_URL environment variable
+    doorUrl = "https://example.com/cap/v1"
+    
+    # Required: The public name of your site/agent
+    # Can also be set via CAP_SITE_NAME environment variable
+    siteName = "Example Store"
+    
+    # Optional: URL to the chat page for humans
+    # Can also be set via CAP_CHAT_URL environment variable
+    chatUrl = "https://example.com/chat"
+    
+    # Optional: OAuth authorization server URL for account questions
+    # Can also be set via CAP_OAUTH_URL environment variable
+    # oauthUrl = "https://example.com/oauth"

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAP-Ready Site Example</title>
+  <link rel="agent" href="/agent.txt">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 2rem;
+      line-height: 1.6;
+      color: #333;
+    }
+    h1 { color: #1a1a2e; }
+    code {
+      background: #f4f4f4;
+      padding: 0.2em 0.4em;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    pre {
+      background: #1a1a2e;
+      color: #e8e8e8;
+      padding: 1rem;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+    a { color: #0066cc; }
+    .badge {
+      display: inline-block;
+      background: #22c55e;
+      color: white;
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <h1>🤖 CAP-Ready Site</h1>
+  <p><span class="badge">CAP Enabled</span></p>
+  
+  <p>
+    This site is ready for the <a href="https://conciergeprotocol.org">Concierge Agent Protocol (CAP)</a>.
+    AI agents can discover and communicate with this site's agent through the standard <code>agent.txt</code> file.
+  </p>
+
+  <h2>How it works</h2>
+  <ol>
+    <li>The <code>@conciergeprotocol/netlify-plugin-cap</code> build plugin runs during Netlify's build process</li>
+    <li>It generates <code>/agent.txt</code> in the publish directory</li>
+    <li>It adds a <code>Link: &lt;/agent.txt&gt;; rel="agent"</code> header to the homepage</li>
+  </ol>
+
+  <h2>Try it</h2>
+  <ul>
+    <li><a href="/agent.txt">View agent.txt</a> - The CAP discovery file</li>
+    <li>Check the response headers for the <code>Link</code> header</li>
+  </ul>
+
+  <h2>Configuration</h2>
+  <p>Configure the plugin in <code>netlify.toml</code>:</p>
+  <pre><code>[[plugins]]
+  package = "@conciergeprotocol/netlify-plugin-cap"
+
+  [plugins.inputs]
+    doorUrl = "https://your-domain.com/cap/v1"
+    siteName = "Your Site Name"
+    chatUrl = "https://your-domain.com/chat"  # optional</code></pre>
+
+  <p>Or use environment variables:</p>
+  <ul>
+    <li><code>CAP_DOOR_URL</code> - The CAP endpoint URL</li>
+    <li><code>CAP_SITE_NAME</code> - Your site's name</li>
+    <li><code>CAP_CHAT_URL</code> - Chat page URL (optional)</li>
+    <li><code>CAP_OAUTH_URL</code> - OAuth server URL (optional)</li>
+  </ul>
+
+  <h2>Learn more</h2>
+  <ul>
+    <li><a href="https://conciergeprotocol.org/docs/spec">CAP Specification</a></li>
+    <li><a href="https://conciergeprotocol.org/check">Check if a site is CAP-ready</a></li>
+    <li><a href="https://github.com/conciergeprotocol/js">GitHub Repository</a></li>
+  </ul>
+</body>
+</html>
