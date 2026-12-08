@@ -58,6 +58,8 @@ export function createAnswer(options: {
   /** When true, write tools run for a caller whose grant scope is `write`. */
   executeWrites?: boolean
   fetch?: typeof fetch
+  /** Custom generate function (defaults to AI SDK's generateText). Use to inject per-request auth like OIDC tokens. */
+  generate?: (options: { model: unknown; system?: string; messages: unknown[]; tools?: unknown; [key: string]: unknown }) => Promise<unknown>
   /** Called with a failed model call. The caller only sees "The agent could not answer." Defaults to `console.error`. */
   onError?: (error: unknown) => void
 }): Promise<CapAnswer>
