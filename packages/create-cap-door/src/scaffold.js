@@ -1,9 +1,10 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-export const DEFAULT_MODEL = 'anthropic/claude-sonnet-4.5'
-/** Models an AI Gateway free tier can call, tried in order when the default is refused. */
-export const FALLBACK_MODELS = ['openai/gpt-5-mini', 'google/gemini-2.5-flash']
+/** Default model - a free-tier model with tool-use and structured-output support. */
+export const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning-free'
+/** Fallback models tried in order when the default is refused (rate limits, etc). */
+export const FALLBACK_MODELS = ['stealth/tinsel-alpha', 'subquadratic/subq-savant-1.4']
 
 const refused = (err) => err?.statusCode === 403 || /free tier|access to this model/i.test(err?.message || '')
 
