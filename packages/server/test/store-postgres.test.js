@@ -2,7 +2,12 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createStore, newMessageId, startOfUtcDay } from '../src/store.mjs'
 
-const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://cap:cap_test_password@127.0.0.1:5432/cap'
+const DATABASE_URL = process.env.DATABASE_URL
+
+if (!DATABASE_URL) {
+  test('postgres tests require DATABASE_URL', { skip: 'Set DATABASE_URL to run Postgres tests' }, () => {})
+  process.exit(0)
+}
 
 let store
 

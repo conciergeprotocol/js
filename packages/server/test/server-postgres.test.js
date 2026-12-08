@@ -3,7 +3,12 @@ import test from 'node:test'
 import { checkDoor, createCapServer } from '../src/index.js'
 import { createStore } from '../src/store.mjs'
 
-const DATABASE_URL = process.env.DATABASE_URL || 'postgresql://cap:cap_test_password@127.0.0.1:5432/cap'
+const DATABASE_URL = process.env.DATABASE_URL
+
+if (!DATABASE_URL) {
+  test('postgres server tests require DATABASE_URL', { skip: 'Set DATABASE_URL to run Postgres tests' }, () => {})
+  process.exit(0)
+}
 
 const headers = (extra = {}) => ({
   'content-type': 'application/json',
