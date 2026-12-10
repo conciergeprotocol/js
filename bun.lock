@@ -10,7 +10,7 @@
     },
     "packages/agent": {
       "name": "@conciergeprotocol/agent",
-      "version": "0.1.0",
+      "version": "0.3.0",
       "dependencies": {
         "@ai-sdk/mcp": "^2.0.85",
         "ai": "^7.0.154",
@@ -19,11 +19,11 @@
     },
     "packages/client": {
       "name": "@conciergeprotocol/client",
-      "version": "0.1.6",
+      "version": "0.2.1",
     },
     "packages/create-cap-door": {
       "name": "create-cap-door",
-      "version": "0.0.0",
+      "version": "0.1.4",
       "bin": {
         "create-cap-door": "./src/cli.js",
       },
@@ -35,7 +35,7 @@
     },
     "packages/mcp": {
       "name": "@conciergeprotocol/mcp",
-      "version": "0.1.6",
+      "version": "0.2.1",
       "bin": {
         "cap-mcp": "./src/index.js",
       },
@@ -45,9 +45,13 @@
         "zod": "^4.6.7",
       },
     },
+    "packages/netlify-plugin-cap": {
+      "name": "@conciergeprotocol/netlify-plugin-cap",
+      "version": "0.1.0",
+    },
     "packages/server": {
       "name": "@conciergeprotocol/server",
-      "version": "0.3.0",
+      "version": "0.7.0",
       "bin": {
         "cap-server": "./src/cli.js",
         "cap-check": "./src/check.js",
@@ -107,6 +111,8 @@
     "@conciergeprotocol/client": ["@conciergeprotocol/client@workspace:packages/client"],
 
     "@conciergeprotocol/mcp": ["@conciergeprotocol/mcp@workspace:packages/mcp"],
+
+    "@conciergeprotocol/netlify-plugin-cap": ["@conciergeprotocol/netlify-plugin-cap@workspace:packages/netlify-plugin-cap"],
 
     "@conciergeprotocol/server": ["@conciergeprotocol/server@workspace:packages/server"],
 

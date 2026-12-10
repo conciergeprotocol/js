@@ -1,0 +1,23 @@
+name: "@conciergeprotocol/netlify-plugin-cap"
+
+inputs:
+  - name: doorUrl
+    description: >
+      The CAP door URL (the CAP endpoint, e.g. https://example.com/cap/v1).
+      Can also be set via CAP_DOOR_URL environment variable.
+    required: false
+  - name: siteName
+    description: >
+      The public name of the site/agent shown in agent.txt.
+      Can also be set via CAP_SITE_NAME environment variable.
+    required: false
+  - name: chatUrl
+    description: >
+      Optional URL to the chat page for humans.
+      Can also be set via CAP_CHAT_URL environment variable.
+    required: false
+  - name: oauthUrl
+    description: >
+      Optional OAuth authorization server URL for account questions.
+      Can also be set via CAP_OAUTH_URL environment variable.
+    required: false
