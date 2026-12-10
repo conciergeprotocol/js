@@ -1,5 +1,12 @@
 # create-cap-door
 
+## 0.1.5
+
+### Patch Changes
+
+- Updated dependencies [cccca5b]
+  - @conciergeprotocol/server@0.8.0
+
 ## 0.1.4
 
 ### Patch Changes
