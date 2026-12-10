@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { generateKeyPairSync, sign } from 'node:crypto'
 import test from 'node:test'
 import { checkDoor, createCapHandler, createCapServer, createKvStore, memoryKv } from '../src/index.js'
 import { ASK_LINE } from '../src/node-server.mjs'
@@ -580,6 +581,83 @@ test('the fetch handler serves the log at a custom path', async () => {
     assert.match(await page.text(), /Show full reply/)
   } finally {
     await door.close()
+  }
+})
+
+function signAssertion(payload, privateKey, kid = 'agent-1') {
+  const header = Buffer.from(JSON.stringify({ alg: 'ES256', kid, typ: 'JWT' })).toString('base64url')
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  const data = Buffer.from(`${header}.${body}`)
+  const signature = sign('sha256', data, { key: privateKey, dsaEncoding: 'ieee-p1363' })
+  return `${header}.${body}.${signature.toString('base64url')}`
+}
+
+test('private_key_jwt exchanges a device code against the CIMD jwks', async () => {
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'agent-1', alg: 'ES256', use: 'sig' }
+  const clientId = 'https://agent.example/oauth/client.json'
+  const doc = {
+    client_id: clientId,
+    client_name: 'Example Agent',
+    redirect_uris: ['https://agent.example/callback'],
+    cap_from: 'agent:example',
+    token_endpoint_auth_method: 'private_key_jwt',
+    jwks: { keys: [jwk] },
+  }
+  const { cap, root } = await start({
+    agent: { name: 'Harbor Goods' },
+    answer: async ({ account }) => (account ? `account ${account}` : 'public'),
+    login: async ({ username, password }) => (username === 'maya' && password === 'maya' ? 'maya' : null),
+    fetch: async (url) => (String(url) === clientId ? Response.json(doc) : new Response('', { status: 404 })),
+  })
+  try {
+    const meta = await (await fetch(`${root}/.well-known/oauth-authorization-server/oauth`)).json()
+    assert.deepEqual(meta.token_endpoint_auth_methods_supported, ['none', 'private_key_jwt'])
+
+    const device = await (await fetch(`${root}/oauth/device`, form({ client_id: clientId, scope: 'read' }))).json()
+    assert.ok(device.device_code)
+    const approved = await fetch(`${root}/oauth/device/approve`, form({
+      user_code: device.user_code,
+      username: 'maya',
+      password: 'maya',
+      decision: 'allow',
+    }))
+    assert.equal(approved.status, 200)
+
+    const now = Math.floor(Date.now() / 1000)
+    const assertion = signAssertion({
+      iss: clientId,
+      sub: clientId,
+      aud: `${root}/oauth/token`,
+      iat: now,
+      exp: now + 60,
+      jti: 'assert-1',
+    }, privateKey)
+    const fields = {
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      device_code: device.device_code,
+      client_id: clientId,
+      client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: assertion,
+    }
+    const token = await (await fetch(`${root}/oauth/token`, form(fields))).json()
+    assert.ok(token.access_token)
+    const reply = await post(root, 'my stay', { authorization: `Bearer ${token.access_token}`, 'cap-from': 'agent:example' })
+    assert.equal(reply.body.reply, 'account maya')
+
+    const again = await (await fetch(`${root}/oauth/token`, form(fields))).json()
+    assert.equal(again.error, 'invalid_client')
+
+    const unsigned = await (await fetch(`${root}/oauth/token`, form({
+      grant_type: 'refresh_token',
+      refresh_token: 'nope',
+      client_id: clientId,
+      client_assertion_type: 'urn:ietf:params:oauth:client-assertion-type:jwt-bearer',
+      client_assertion: `${assertion.slice(0, -4)}aaaa`,
+    }))).json()
+    assert.equal(unsigned.error, 'invalid_client')
+  } finally {
+    await cap.close()
   }
 })
 
