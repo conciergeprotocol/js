@@ -91,8 +91,14 @@ export type ListenAddress = {
 export type AccountAccess = { account: string; scope: 'read' | 'write'; caller: string }
 
 export type ApprovalResult =
-  | { confirmation: { id: string; status: 'pending'; url: string; summary: string; expires_at: string } }
+  | { confirmation: { id: string; status: 'pending'; url: string; summary: string; expires_at: string; authorization_details?: unknown[] } }
   | AnswerError
+
+export type Handoff = {
+  status: 'requested'
+  summary: string
+  url?: string
+}
 
 export type AccountHelpers = {
   /** The account behind the request's bearer token, for your own account routes. Null without a valid token for the agent in CAP-From. */
