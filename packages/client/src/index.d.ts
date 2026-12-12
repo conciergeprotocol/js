@@ -23,6 +23,22 @@ export type Door = {
   extra: Record<string, string>
 }
 
+export type Confirmation = {
+  id: string
+  status: 'pending' | 'working' | 'done' | 'failed' | 'denied' | 'expired'
+  url?: string
+  summary?: string
+  expires_at?: string
+  authorization_details?: unknown[]
+  result?: { message?: string; reference?: string }
+}
+
+export type Handoff = {
+  status: 'requested'
+  summary: string
+  url?: string
+}
+
 export type Message = {
   id: string
   status: 'working' | 'done' | 'failed'
@@ -32,7 +48,9 @@ export type Message = {
   items?: unknown[]
   /** When the door read the data behind `items`. */
   as_of?: string
-  confirmation?: unknown
+  confirmation?: Confirmation
+  /** A person at the company should follow up. The message is already done. */
+  handoff?: Handoff
   created_at?: string
   finished_at?: string | null
 }
