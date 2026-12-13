@@ -30,7 +30,8 @@ export type Confirmation = {
   summary?: string
   expires_at?: string
   authorization_details?: unknown[]
-  result?: { message?: string; reference?: string }
+  /** `reason` is set on some `failed` results. `facts_changed` means ask again for the new terms. Treat other codes as plain `failed`. */
+  result?: { message?: string; reference?: string; reason?: string }
 }
 
 export type Handoff = {

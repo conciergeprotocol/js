@@ -347,6 +347,35 @@ test('a confirm page signed in as another account asks for a login', async () =>
   }
 })
 
+test('an act error with a reason ends the confirmation with result.reason', async () => {
+  const { cap, root } = await start({
+    agent: { name: 'Harbor Goods' },
+    answer: async () => ({ confirm: { summary: 'Buy one Stride Runner for $120.', authorization_details: [{ type: 'purchase' }] } }),
+    write: true,
+    act: async () => ({ error: { message: 'The price changed to $130. Ask again.', reason: 'facts_changed' } }),
+    grants: [{ token: 'tok_write', account: 'maya', client: 'visitor', scope: 'write' }],
+    currentAccount: sessionFrom,
+  })
+  try {
+    const held = await post(root, 'buy', { authorization: 'Bearer tok_write' })
+    const { id, url } = held.body.confirmation
+    const page = await signedInPage(url, 'maya')
+    const decided = await fetch(`${root}/oauth/confirm`, {
+      ...form({ id, form_token: page.token, decision: 'approve' }),
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        cookie: `shop_session=maya; cap_form=${page.formCookie}`,
+      },
+    })
+    assert.equal(decided.status, 200)
+    const read = await (await fetch(`${root}/cap/v1/confirmations/${id}`, { headers: headers({ authorization: 'Bearer tok_write' }) })).json()
+    assert.equal(read.status, 'failed')
+    assert.deepEqual(read.result, { message: 'The price changed to $130. Ask again.', reason: 'facts_changed' })
+  } finally {
+    await cap.close()
+  }
+})
+
 test('accountFor and requestApproval serve the owner\'s own account routes', async () => {
   const door = await createCapHandler({
     agent: { name: 'Harbor Goods' },

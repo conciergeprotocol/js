@@ -772,7 +772,10 @@ ${guardFields(guard)}
     }
     const failed = Boolean(outcome?.error)
     const message = String((failed ? outcome.error.message : outcome?.message) || (failed ? 'The action could not finish.' : 'Done.'))
-    await store.finishConfirmation(confirmation.id, { status: failed ? 'failed' : 'done', result: { message } })
+    const result = { message }
+    const reason = failed && typeof outcome.error.reason === 'string' ? outcome.error.reason.slice(0, 64) : ''
+    if (reason) result.reason = reason
+    await store.finishConfirmation(confirmation.id, { status: failed ? 'failed' : 'done', result })
     confirmPage(res, 200, { confirmation, done: failed ? CONFIRM_DONE.failed : CONFIRM_DONE.done, message })
   }
 

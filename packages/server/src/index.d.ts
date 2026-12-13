@@ -50,8 +50,8 @@ export type CapServerOptions = {
    * signed-in account id. The login and confirm pages then ask only for the decision.
    */
   currentAccount?: (input: { headers: Record<string, string | string[] | undefined> }) => string | null | Promise<string | null>
-  /** Runs once after a person approves a held action. */
-  act?: (input: { account: string; authorization_details: unknown; caller: string }) => { message: string } | { error: { message: string } } | Promise<{ message: string } | { error: { message: string } }>
+  /** Runs once after a person approves a held action. Return `reason: 'facts_changed'` in the error when the price or details changed. */
+  act?: (input: { account: string; authorization_details: unknown; caller: string }) => ActOutcome | Promise<ActOutcome>
   write?: boolean
   allowHttpClients?: boolean
   grants?: { token: string; account: string; client: string; scope?: 'read' | 'write' }[]
@@ -87,6 +87,8 @@ export type ListenAddress = {
   address: string
   family: string
 }
+
+export type ActOutcome = { message: string } | { error: { message: string; reason?: string } }
 
 export type AccountAccess = { account: string; scope: 'read' | 'write'; caller: string }
 
