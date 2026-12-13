@@ -150,7 +150,7 @@ const cap = await createCapServer({
 
 Serve `/oauth` on the same origin as your sign-in, so your session cookie reaches it. A signed-in approval also needs a `SameSite=Strict` cookie the page sets, so a form on another site cannot submit it.
 
-To hold a change for the person's approval, return `{ confirm: { summary, authorization_details }, reply }` instead of running it. After they approve, the server calls `act` once.
+To hold a change for the person's approval, return `{ confirm: { summary, authorization_details }, reply }` instead of running it. After they approve, the server calls `act` once. If the price or details changed since the hold, return `{ error: { message, reason: 'facts_changed' } }` instead of acting on new terms. The caller reads it as `result.reason` and asks again.
 
 ## Account routes
 
