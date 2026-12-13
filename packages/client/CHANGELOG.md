@@ -1,5 +1,12 @@
 # @conciergeprotocol/client
 
+## 0.2.2
+
+### Patch Changes
+
+- 297da2d: A done message may include an optional handoff, and a confirmation may include authorization_details.
+- 33bdb86: Add `result.reason` to confirmations. A server `act` can return `{ error: { message, reason: 'facts_changed' } }` when the price or details changed, and the confirmation ends as `failed` with that reason.
+
 ## 0.2.1
 
 ## 0.2.0

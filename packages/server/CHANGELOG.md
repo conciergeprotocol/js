@@ -1,5 +1,17 @@
 # @conciergeprotocol/server
 
+## 0.8.0
+
+### Minor Changes
+
+- cccca5b: Accept `private_key_jwt` at the token and revocation endpoints when the visiting agent's client metadata publishes a `jwks` or `jwks_uri`. Public clients still authenticate with `none`, and the metadata lists both methods.
+
+### Patch Changes
+
+- 297da2d: A done message may include an optional handoff, and a confirmation may include authorization_details.
+- 09f1e80: `act` can return `{ working: true }` when the outcome is not known yet, and `finishApproval(id, outcome)` ends that confirmation later, for example from a payment webhook. A finished outcome can carry `reference`, such as an order number.
+- 33bdb86: Add `result.reason` to confirmations. A server `act` can return `{ error: { message, reason: 'facts_changed' } }` when the price or details changed, and the confirmation ends as `failed` with that reason.
+
 ## 0.7.0
 
 ### Minor Changes
