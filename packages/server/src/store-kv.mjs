@@ -231,10 +231,11 @@ export function createKvStore(kv) {
       await kv.set(`cfm:${id}`, next)
       return next
     },
-    async finishConfirmation(id, { status, result = null }) {
+    async finishConfirmation(id, { status, result = null, from = null }) {
       const row = await get(`cfm:${id}`)
-      if (!row) return
+      if (!row || (from && row.status !== from)) return false
       await kv.set(`cfm:${id}`, { ...row, status, result, finished_at: new Date().toISOString() })
+      return true
     },
   }
 }

@@ -152,6 +152,8 @@ Serve `/oauth` on the same origin as your sign-in, so your session cookie reache
 
 To hold a change for the person's approval, return `{ confirm: { summary, authorization_details }, reply }` instead of running it. After they approve, the server calls `act` once. If the price or details changed since the hold, return `{ error: { message, reason: 'facts_changed' } }` instead of acting on new terms. The caller reads it as `result.reason` and asks again.
 
+Return `error` only when nothing took effect, because the caller may ask again. When the outcome is not known yet, such as a payment that is still settling or a request that timed out, return `{ working: true }`. The confirmation stays `working` until you call `door.finishApproval(id, { message, reference })`, or `door.finishApproval(id, { error: { message } })` once you know nothing happened. Call it from your payment provider's webhook.
+
 ## Account routes
 
 Another agent can call your own JSON routes with the same token, for example a hosted agent that answers public questions itself and fetches account data from you. `accountFor(request)` checks the bearer token against the agent in `CAP-From` and returns `{ account, scope, caller }`, or null. Filter every query by `account`.
@@ -164,7 +166,7 @@ export async function GET(request) {
 }
 ```
 
-`requestApproval(request, { summary, authorization_details })` holds a change for the person's OK and returns `{ confirmation: { id, url, summary } }`. It needs a write login and `act`, which runs once after approval.
+`requestApproval(request, { summary, authorization_details })` holds a change for the person's OK and returns `{ confirmation: { id, url, summary } }`. It needs a write login and `act`, which runs once after approval. `finishApproval(id, outcome)` ends one that `act` left `working`.
 
 ## cap.json
 

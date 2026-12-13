@@ -50,7 +50,11 @@ export type CapServerOptions = {
    * signed-in account id. The login and confirm pages then ask only for the decision.
    */
   currentAccount?: (input: { headers: Record<string, string | string[] | undefined> }) => string | null | Promise<string | null>
-  /** Runs once after a person approves a held action. Return `reason: 'facts_changed'` in the error when the price or details changed. */
+  /**
+   * Runs once after a person approves a held action. Return `error` only when nothing took effect,
+   * with `reason: 'facts_changed'` when the price or details changed. When the outcome is not known yet,
+   * such as a payment still settling, return `{ working: true }` and call `finishApproval` once it is.
+   */
   act?: (input: { account: string; authorization_details: unknown; caller: string }) => ActOutcome | Promise<ActOutcome>
   write?: boolean
   allowHttpClients?: boolean
@@ -88,7 +92,9 @@ export type ListenAddress = {
   family: string
 }
 
-export type ActOutcome = { message: string } | { error: { message: string; reason?: string } }
+export type FinishedOutcome = { message: string; reference?: string } | { error: { message: string; reason?: string } }
+
+export type ActOutcome = FinishedOutcome | { working: true; message?: string }
 
 export type AccountAccess = { account: string; scope: 'read' | 'write'; caller: string }
 
@@ -107,6 +113,8 @@ export type AccountHelpers = {
   accountFor(request: Request | IncomingMessage): Promise<AccountAccess | null>
   /** Holds an action until the person approves it on the confirm page. `act` runs it once after. */
   requestApproval(request: Request | IncomingMessage, input: { summary: string; authorization_details?: unknown[] }): Promise<ApprovalResult>
+  /** Ends a confirmation that `act` left `working`, for example from a payment webhook. False when it is not `working`. */
+  finishApproval(id: string, outcome: FinishedOutcome): Promise<boolean>
 }
 
 export type CapServer = AccountHelpers & {
