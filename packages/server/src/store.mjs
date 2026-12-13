@@ -349,11 +349,13 @@ function driver({ run, get, all, close }) {
         [status, id, new Date().toISOString()],
       ))
     },
-    async finishConfirmation(id, { status, result = null }) {
-      await run(
-        'UPDATE confirmations SET status = ?, result_json = ?, finished_at = ? WHERE id = ?',
-        [status, result ? JSON.stringify(result) : null, new Date().toISOString(), id],
+    // With `from`, it finishes only a confirmation still in that status.
+    async finishConfirmation(id, { status, result = null, from = null }) {
+      const row = await get(
+        `UPDATE confirmations SET status = ?, result_json = ?, finished_at = ? WHERE id = ?${from ? ' AND status = ?' : ''} RETURNING id`,
+        [status, result ? JSON.stringify(result) : null, new Date().toISOString(), id, ...(from ? [from] : [])],
       )
+      return Boolean(row)
     },
   }
 }

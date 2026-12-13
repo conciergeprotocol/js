@@ -376,6 +376,43 @@ test('an act error with a reason ends the confirmation with result.reason', asyn
   }
 })
 
+test('an act that returns working stays working until finishApproval', async () => {
+  const { cap, root } = await start({
+    agent: { name: 'Harbor Goods' },
+    answer: async () => ({ confirm: { summary: 'Buy one Stride Runner for $120.', authorization_details: [{ type: 'purchase' }] } }),
+    write: true,
+    act: async () => ({ working: true, message: 'Finish paying on the checkout page.' }),
+    grants: [{ token: 'tok_write', account: 'maya', client: 'visitor', scope: 'write' }],
+    currentAccount: sessionFrom,
+  })
+  const read = async (id) => (await fetch(`${root}/cap/v1/confirmations/${id}`, { headers: headers({ authorization: 'Bearer tok_write' }) })).json()
+  try {
+    const held = await post(root, 'buy', { authorization: 'Bearer tok_write' })
+    const { id, url } = held.body.confirmation
+    assert.equal(await cap.finishApproval(id, { message: 'Paid.' }), false, 'a pending confirmation cannot be finished')
+    const page = await signedInPage(url, 'maya')
+    const decided = await fetch(`${root}/oauth/confirm`, {
+      ...form({ id, form_token: page.token, decision: 'approve' }),
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        cookie: `shop_session=maya; cap_form=${page.formCookie}`,
+      },
+    })
+    assert.match(await decided.text(), /This is running/)
+    const running = await read(id)
+    assert.equal(running.status, 'working')
+    assert.equal(running.result, undefined)
+
+    assert.equal(await cap.finishApproval(id, { message: 'Order placed.', reference: 'HG-2001' }), true)
+    const done = await read(id)
+    assert.equal(done.status, 'done')
+    assert.deepEqual(done.result, { message: 'Order placed.', reference: 'HG-2001' })
+    assert.equal(await cap.finishApproval(id, { error: { message: 'Late failure.' } }), false, 'a finished confirmation stays finished')
+  } finally {
+    await cap.close()
+  }
+})
+
 test('accountFor and requestApproval serve the owner\'s own account routes', async () => {
   const door = await createCapHandler({
     agent: { name: 'Harbor Goods' },

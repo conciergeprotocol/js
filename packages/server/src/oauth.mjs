@@ -770,13 +770,20 @@ ${guardFields(guard)}
     } catch {
       outcome = { error: { message: 'The action could not finish.' } }
     }
-    const failed = Boolean(outcome?.error)
-    const message = String((failed ? outcome.error.message : outcome?.message) || (failed ? 'The action could not finish.' : 'Done.'))
-    const result = { message }
-    const reason = failed && typeof outcome.error.reason === 'string' ? outcome.error.reason.slice(0, 64) : ''
-    if (reason) result.reason = reason
-    await store.finishConfirmation(confirmation.id, { status: failed ? 'failed' : 'done', result })
-    confirmPage(res, 200, { confirmation, done: failed ? CONFIRM_DONE.failed : CONFIRM_DONE.done, message })
+    if (outcome?.working) {
+      const message = String(outcome.message || 'Your agent will see the result here when it is known.')
+      return confirmPage(res, 200, { confirmation, done: CONFIRM_DONE.working, message })
+    }
+    const finished = finishedOutcome(outcome)
+    await store.finishConfirmation(confirmation.id, finished)
+    confirmPage(res, 200, { confirmation, done: CONFIRM_DONE[finished.status], message: finished.result.message })
+  }
+
+  // `failed` means nothing took effect, so only a confirmation still `working` can be finished here.
+  async function finishApproval(id, outcome) {
+    const confirmation = await store.confirmationById(String(id || ''))
+    if (!confirmation || confirmation.status !== 'working' || outcome?.working) return false
+    return store.finishConfirmation(confirmation.id, { ...finishedOutcome(outcome), from: 'working' })
   }
 
   async function handle(req, res, url, origin) {
@@ -817,5 +824,14 @@ ${guardFields(guard)}
     return false
   }
 
-  return { handle, issuer, confirmUrl, canConfirm: Boolean(act) }
+  return { handle, issuer, confirmUrl, finishApproval, canConfirm: Boolean(act) }
+}
+
+function finishedOutcome(outcome) {
+  const failed = Boolean(outcome?.error)
+  const message = String((failed ? outcome.error.message : outcome?.message) || (failed ? 'The action could not finish.' : 'Done.'))
+  const result = { message }
+  if (failed && typeof outcome.error.reason === 'string' && outcome.error.reason) result.reason = outcome.error.reason.slice(0, 64)
+  if (!failed && typeof outcome?.reference === 'string' && outcome.reference) result.reference = outcome.reference.slice(0, 64)
+  return { status: failed ? 'failed' : 'done', result }
 }

@@ -73,6 +73,7 @@ export async function createCapServer(options = {}) {
     },
     accountFor: (req) => node.accountFor(nodeLike(req)),
     requestApproval: (req, input) => node.requestApproval(nodeLike(req), input),
+    finishApproval: async (id, outcome) => (oauth ? Boolean(await oauth.finishApproval(id, outcome)) : false),
     listen(port = Number(process.env.PORT || 8088), host = process.env.HOST || '0.0.0.0') {
       return new Promise((resolve, reject) => {
         node.server.once('error', reject)
@@ -96,6 +97,7 @@ export async function createCapHandler(options) {
     handle: (request) => cap.fetch(request),
     accountFor: cap.accountFor,
     requestApproval: cap.requestApproval,
+    finishApproval: cap.finishApproval,
     close: () => cap.close(),
   }
 }
