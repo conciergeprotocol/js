@@ -1,5 +1,14 @@
 # @conciergeprotocol/mcp
 
+## 0.2.2
+
+### Patch Changes
+
+- 297da2d: A done message may include an optional handoff, and a confirmation may include authorization_details.
+- Updated dependencies [297da2d]
+- Updated dependencies [33bdb86]
+  - @conciergeprotocol/client@0.2.2
+
 ## 0.2.1
 
 ### Patch Changes
