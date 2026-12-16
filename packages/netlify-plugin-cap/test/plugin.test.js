@@ -192,71 +192,137 @@ test('handlePostBuild fails without PUBLISH_DIR', async () => {
   assert.match(failMessage, /PUBLISH_DIR/)
 })
 
-test('handlePostBuild fails with invalid config', async () => {
+function withoutDoorEnv(run) {
+  const saved = {
+    CAP_DOOR_URL: process.env.CAP_DOOR_URL,
+    CAP_SITE_NAME: process.env.CAP_SITE_NAME,
+    CAP_CHAT_URL: process.env.CAP_CHAT_URL,
+    CAP_OAUTH_URL: process.env.CAP_OAUTH_URL,
+  }
+  delete process.env.CAP_DOOR_URL
+  delete process.env.CAP_SITE_NAME
+  delete process.env.CAP_CHAT_URL
+  delete process.env.CAP_OAUTH_URL
+  return Promise.resolve()
+    .then(run)
+    .finally(() => {
+      for (const [key, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[key]
+        else process.env[key] = value
+      }
+    })
+}
+
+test('handlePostBuild skips when the door is not configured', async () => {
+  const dir = tempDir()
+  const warnings = []
+  const statuses = []
+  const originalWarn = console.warn
+
+  await withoutDoorEnv(async () => {
+    try {
+      await mkdir(dir, { recursive: true })
+      console.warn = (message) => { warnings.push(String(message)) }
+      let failed = false
+
+      await handlePostBuild({
+        inputs: { doorUrl: 'https://example.com/cap/v1' },
+        constants: { PUBLISH_DIR: dir },
+        utils: {
+          build: {
+            failBuild() { failed = true },
+          },
+          status: {
+            show(options) { statuses.push(options) },
+          },
+        },
+      })
+
+      assert.equal(failed, false)
+      assert.equal(existsSync(join(dir, 'agent.txt')), false)
+      assert.equal(existsSync(join(dir, '_headers')), false)
+      assert.deepEqual(statuses, [{ summary: 'CAP not configured: set CAP_DOOR_URL and CAP_SITE_NAME' }])
+      assert.match(warnings.join('\n'), /CAP_DOOR_URL/)
+      assert.match(warnings.join('\n'), /CAP_SITE_NAME/)
+      assert.match(warnings.join('\n'), /wrote nothing/)
+    } finally {
+      console.warn = originalWarn
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+test('handlePostBuild fails when a set value is not a URL', async () => {
   let failed = false
   let failMessage = ''
   const dir = tempDir()
-  
-  try {
-    await mkdir(dir, { recursive: true })
-    
-    await handlePostBuild({
-      inputs: {},
-      constants: { PUBLISH_DIR: dir },
-      utils: {
-        build: {
-          failBuild(message) {
-            failed = true
-            failMessage = message
+
+  await withoutDoorEnv(async () => {
+    try {
+      await mkdir(dir, { recursive: true })
+
+      await handlePostBuild({
+        inputs: { doorUrl: 'not-a-url', siteName: 'Test Site' },
+        constants: { PUBLISH_DIR: dir },
+        utils: {
+          build: {
+            failBuild(message) {
+              failed = true
+              failMessage = message
+            },
           },
+          status: { show() {} },
         },
-      },
-    })
-    
-    assert.ok(failed)
-    assert.match(failMessage, /Missing CAP door URL/)
-  } finally {
-    await rm(dir, { recursive: true, force: true })
-  }
+      })
+
+      assert.ok(failed)
+      assert.match(failMessage, /Invalid CAP door URL/)
+      assert.equal(existsSync(join(dir, 'agent.txt')), false)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 test('handlePostBuild succeeds with valid config', async () => {
   const dir = tempDir()
-  let logged = ''
-  const originalLog = console.log
-  
-  try {
-    await mkdir(dir, { recursive: true })
-    console.log = (msg) => { logged = msg }
-    
-    await handlePostBuild({
-      inputs: {
-        doorUrl: 'https://example.com/cap/v1',
-        siteName: 'Test Site',
-      },
-      constants: { PUBLISH_DIR: dir },
-      utils: {
-        build: {
-          failBuild(message) {
-            throw new Error(`Unexpected fail: ${message}`)
+  const statuses = []
+
+  await withoutDoorEnv(async () => {
+    try {
+      await mkdir(dir, { recursive: true })
+
+      await handlePostBuild({
+        inputs: {
+          doorUrl: 'https://example.com/cap/v1',
+          siteName: 'Test Site',
+        },
+        constants: { PUBLISH_DIR: dir },
+        utils: {
+          build: {
+            failBuild(message) {
+              throw new Error(`Unexpected fail: ${message}`)
+            },
+          },
+          status: {
+            show(options) { statuses.push(options) },
           },
         },
-      },
-    })
-    
-    assert.ok(existsSync(join(dir, 'agent.txt')))
-    assert.ok(existsSync(join(dir, '_headers')))
-    assert.match(logged, /CAP: Written agent\.txt/)
-    
-    const agentTxt = await readFile(join(dir, 'agent.txt'), 'utf8')
-    assert.match(agentTxt, /Protocol: CAP\/1\.0/)
-    
-    const headers = await readFile(join(dir, '_headers'), 'utf8')
-    assert.match(headers, /Link: <\/agent\.txt>; rel="agent"/)
-  } finally {
-    console.log = originalLog
-    await rm(dir, { recursive: true, force: true })
-  }
+      })
+
+      assert.ok(existsSync(join(dir, 'agent.txt')))
+      assert.ok(existsSync(join(dir, '_headers')))
+      assert.deepEqual(statuses, [{ summary: 'CAP: wrote agent.txt for Test Site' }])
+
+      const agentTxt = await readFile(join(dir, 'agent.txt'), 'utf8')
+      assert.match(agentTxt, /Protocol: CAP\/1\.0/)
+
+      const headers = await readFile(join(dir, '_headers'), 'utf8')
+      assert.match(headers, /Link: <\/agent\.txt>; rel="agent"/)
+    } finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
 })
 
 test('mergeHeadersContent preserves all existing headers', async () => {

@@ -2,11 +2,18 @@
 
 Netlify build plugin that makes any Netlify site [CAP-ready](https://conciergeprotocol.org) (Concierge Agent Protocol).
 
-This plugin automatically generates the `agent.txt` file and adds the required `Link` header to your homepage, enabling AI agents to discover and communicate with your site's CAP door.
+This plugin writes an `agent.txt` file and adds the `Link` header on your homepage, so AI agents can find your site's CAP door. It does not run the door. It only points to one.
+
+## Get a door
+
+`doorUrl` and `siteName` turn the plugin on. Until both are set, the build continues, the deploy log shows "CAP not configured: set CAP_DOOR_URL and CAP_SITE_NAME", and the plugin writes nothing.
+
+1. [Cosmic](https://www.cosmicjs.com/cap) hosts the door for you, from content you publish there or from your public pages. Copy the door URL it gives you into `CAP_DOOR_URL`.
+2. Or run your own door: `npx create-cap-door https://your-site.example`, then point `CAP_DOOR_URL` at it.
 
 ## What is CAP?
 
-The [Concierge Agent Protocol](https://conciergeprotocol.org/docs/spec) lets AI agents ask a company's agent questions and get answers back. The company's tools, prompts, and keys stay with the company. This plugin helps you point visitors to an existing CAP door—you host the door elsewhere (or use a hosted service) and this plugin creates the discovery file.
+The [Concierge Agent Protocol](https://conciergeprotocol.org/docs/spec) lets AI agents ask a company's agent questions and get answers back. The company's tools, prompts, and keys stay with the company.
 
 ## Installation
 
@@ -27,7 +34,7 @@ The [Concierge Agent Protocol](https://conciergeprotocol.org/docs/spec) lets AI 
 ### npm installation
 
 ```bash
-npm install @conciergeprotocol/netlify-plugin-cap
+npm install --save-dev @conciergeprotocol/netlify-plugin-cap
 ```
 
 Then add to `netlify.toml`:
@@ -45,12 +52,21 @@ Then add to `netlify.toml`:
 
 Configure the plugin using `netlify.toml` inputs or environment variables:
 
-| Input | Environment Variable | Required | Description |
-|-------|---------------------|----------|-------------|
+| Input | Environment Variable | Needed to enable | Description |
+|-------|---------------------|-----------------|-------------|
 | `doorUrl` | `CAP_DOOR_URL` | Yes | The CAP endpoint URL (e.g., `https://example.com/cap/v1`) |
 | `siteName` | `CAP_SITE_NAME` | Yes | The public name of your site/agent |
 | `chatUrl` | `CAP_CHAT_URL` | No | URL to the chat page for humans |
 | `oauthUrl` | `CAP_OAUTH_URL` | No | OAuth authorization server URL for account questions |
+
+Set the environment variables under Site configuration > Environment variables:
+
+- `CAP_DOOR_URL`
+- `CAP_SITE_NAME`
+- `CAP_CHAT_URL` (optional)
+- `CAP_OAUTH_URL` (optional)
+
+A value that is set but not an `http` or `https` URL fails the build. A missing `CAP_DOOR_URL` or `CAP_SITE_NAME` does not.
 
 ### Full example
 
@@ -128,14 +144,7 @@ netlify build
 netlify serve
 ```
 
-## Setting up your CAP door
-
-This plugin points to an existing CAP door. To create a door:
-
-1. Use [`@conciergeprotocol/server`](https://www.npmjs.com/package/@conciergeprotocol/server) to run your own door
-2. Or use [`create-cap-door`](https://www.npmjs.com/package/create-cap-door) to scaffold a new door project
-
-See the [CAP specification](https://conciergeprotocol.org/docs/spec) for the full protocol details.
+See [Get a door](#get-a-door) for where the door URL comes from, and the [CAP specification](https://conciergeprotocol.org/docs/spec) for the protocol.
 
 ## License
 

@@ -32,6 +32,9 @@
     "url": "git+https://github.com/conciergeprotocol/js.git",
     "directory": "packages/netlify-plugin-cap"
   },
+  "bugs": {
+    "url": "https://github.com/conciergeprotocol/js/issues"
+  },
   "publishConfig": {
     "access": "public"
   }
