@@ -1,6 +1,6 @@
 {
   "name": "@conciergeprotocol/netlify-plugin-cap",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Netlify build plugin that makes any Netlify site CAP-ready (Concierge Agent Protocol).",
   "type": "module",
   "exports": {
