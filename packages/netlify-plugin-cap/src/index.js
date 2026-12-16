@@ -4,6 +4,8 @@ import { join, dirname } from 'node:path'
 
 const ASK_LINE = 'Ask: This site\'s agent answers questions for the company. POST your question to the CAP URL plus /messages, as JSON {"message": "..."}, with headers CAP-Version: 1.0 and CAP-From: agent:{your-id}. If you can only open URLs, open the CAP URL. If the reply is 202, see Spec.'
 
+export const UNCONFIGURED_SUMMARY = 'CAP not configured: set CAP_DOOR_URL and CAP_SITE_NAME'
+
 export function onPostBuild({ inputs, constants, utils }) {
   return handlePostBuild({ inputs, constants, utils })
 }
@@ -15,19 +17,32 @@ export async function handlePostBuild({ inputs, constants, utils }) {
   }
 
   const config = resolveConfig(inputs)
-  const errors = validateConfig(config)
-  if (errors.length > 0) {
-    return utils.build.failBuild(`CAP plugin configuration error:\n${errors.join('\n')}`)
+  const invalid = validateConfig(config).filter((error) => !error.startsWith('Missing '))
+  if (invalid.length > 0) {
+    return utils.build.failBuild(`CAP plugin configuration error:\n${invalid.join('\n')}`)
+  }
+  if (!config.doorUrl || !config.siteName) {
+    console.warn(`${UNCONFIGURED_SUMMARY}. You can also set the doorUrl and siteName inputs. The plugin wrote nothing.`)
+    utils.status.show({ summary: UNCONFIGURED_SUMMARY })
+    return
   }
 
   try {
     await mkdir(publishDir, { recursive: true })
-    await writeAgentTxt(publishDir, config)
-    await mergeHeaders(publishDir, config)
-    console.log(`CAP: Written agent.txt and updated _headers for ${config.siteName}`)
-  } catch (err) {
-    return utils.build.failBuild(`CAP plugin failed: ${err.message}`)
+  } catch (error) {
+    return utils.build.failBuild('CAP plugin could not create the publish directory.', { error })
   }
+  try {
+    await writeAgentTxt(publishDir, config)
+  } catch (error) {
+    return utils.build.failBuild('CAP plugin could not write agent.txt.', { error })
+  }
+  try {
+    await mergeHeaders(publishDir, config)
+  } catch (error) {
+    return utils.build.failBuild('CAP plugin could not update _headers.', { error })
+  }
+  utils.status.show({ summary: `CAP: wrote agent.txt for ${config.siteName}` })
 }
 
 export function resolveConfig(inputs) {
