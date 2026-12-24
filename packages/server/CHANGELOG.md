@@ -1,5 +1,11 @@
 # @conciergeprotocol/server
 
+## 0.9.0
+
+### Minor Changes
+
+- eb69a65: Optional `profile` publishes `userinfo_endpoint` and answers `GET /oauth/userinfo` with the logged-in person's name, email, and picture.
+
 ## 0.8.0
 
 ### Minor Changes
