@@ -51,6 +51,11 @@ export type CapServerOptions = {
    */
   currentAccount?: (input: { headers: Record<string, string | string[] | undefined> }) => string | null | Promise<string | null>
   /**
+   * Optional. Returns the logged-in person's name, email, and picture.
+   * When set, the server publishes `userinfo_endpoint` and answers `GET /oauth/userinfo`.
+   */
+  profile?: (account: string) => { name?: string; email?: string; picture?: string } | null | Promise<{ name?: string; email?: string; picture?: string } | null>
+  /**
    * Runs once after a person approves a held action. Return `error` only when nothing took effect,
    * with `reason: 'facts_changed'` when the price or details changed. When the outcome is not known yet,
    * such as a payment still settling, return `{ working: true }` and call `finishApproval` once it is.

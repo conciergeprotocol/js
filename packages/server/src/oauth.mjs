@@ -291,6 +291,7 @@ export function createOAuth({
   hint = '',
   fetchImpl = fetch,
   deviceInterval = 5,
+  profile = null,
 }) {
   const requests = new Map()
   const issuer = (origin) => `${origin}${path}`
@@ -312,7 +313,26 @@ export function createOAuth({
       authorization_response_iss_parameter_supported: true,
       protected_resources: [`${origin}${capPath}`],
       ...(write ? { scopes_supported: ['read', 'write'] } : {}),
+      ...(profile ? { userinfo_endpoint: `${issuer(origin)}/userinfo` } : {}),
     }
+  }
+
+  async function userinfo(req, res) {
+    const header = String(req.headers.authorization || '')
+    const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(header)
+    const grant = match && await store.grantByToken(match[1])
+    if (!grant || grant.kind === 'refresh') return oauthError(res, 401, 'invalid_token', 'Log in again.')
+    let claims = {}
+    try {
+      claims = (await profile(grant.account)) || {}
+    } catch {
+      claims = {}
+    }
+    const body = { sub: String(grant.account) }
+    if (typeof claims.name === 'string' && claims.name.trim()) body.name = claims.name.trim().slice(0, 80)
+    if (typeof claims.email === 'string' && claims.email.trim()) body.email = claims.email.trim().slice(0, 120)
+    if (typeof claims.picture === 'string' && claims.picture.trim()) body.picture = claims.picture.trim().slice(0, 500)
+    send(res, 200, body)
   }
 
   const seenAssertions = new Map()
@@ -819,6 +839,10 @@ ${guardFields(guard)}
     }
     if (req.method === 'POST' && url.pathname === `${path}/revoke`) {
       await revoke(req, res, origin)
+      return true
+    }
+    if (profile && req.method === 'GET' && url.pathname === `${path}/userinfo`) {
+      await userinfo(req, res)
       return true
     }
     return false

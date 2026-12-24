@@ -263,6 +263,41 @@ async function signedInPage(url, account) {
   return { html, token, formCookie }
 }
 
+test('profile publishes userinfo for a logged-in token', async () => {
+  const { cap, root } = await start({
+    agent: { name: 'Harbor Goods' },
+    answer: async ({ account }) => (account ? `account ${account}` : 'public'),
+    login: async () => null,
+    currentAccount: sessionFrom,
+    profile: async (account) => ({ name: 'Maya Chen', email: `${account}@harbor.example` }),
+  })
+  try {
+    const meta = await (await fetch(`${root}/.well-known/oauth-authorization-server/oauth`)).json()
+    assert.equal(meta.userinfo_endpoint, `${root}/oauth/userinfo`)
+    const device = await startDevice(root)
+    const page = await signedInPage(device.verification_uri_complete, 'maya')
+    await fetch(`${root}/oauth/device/approve`, {
+      ...form({ user_code: device.user_code, form_token: page.token, decision: 'allow' }),
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        cookie: `shop_session=maya; cap_form=${page.formCookie}`,
+      },
+    })
+    const token = await (await fetch(`${root}/oauth/token`, form({
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      device_code: device.device_code,
+      client_id: 'agent:visitor',
+    }))).json()
+    const info = await fetch(`${root}/oauth/userinfo`, { headers: { authorization: `Bearer ${token.access_token}` } })
+    assert.equal(info.status, 200)
+    assert.deepEqual(await info.json(), { sub: 'maya', name: 'Maya Chen', email: 'maya@harbor.example' })
+    const denied = await fetch(`${root}/oauth/userinfo`)
+    assert.equal(denied.status, 401)
+  } finally {
+    await cap.close()
+  }
+})
+
 test('a signed-in person approves a code login without a password', async () => {
   const { cap, root } = await start({
     agent: { name: 'Harbor Goods' },
