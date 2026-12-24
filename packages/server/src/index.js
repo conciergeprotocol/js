@@ -48,6 +48,7 @@ export async function createCapServer(options = {}) {
       hint: options.hint || '',
       fetchImpl: options.fetch,
       deviceInterval: options.deviceInterval ?? 5,
+      profile: typeof options.profile === 'function' ? options.profile : null,
     })
     : null
 
